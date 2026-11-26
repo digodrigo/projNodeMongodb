@@ -11,15 +11,19 @@ const app = express();
 const port = 3000;
 
 
+// Reutiliza o cliente MongoDB nas rotas; a conexão é configurada por variáveis de ambiente.
 const client = new MongoClient(process.env.MONGO_URI, {serverSelectionTimeoutMS: 5000, connectTimeoutMS: 10000, socketTimeoutMS: 45000, maxPoolSize: 10, wtimeoutMS: 2500, retryWrites: true});
 
+// Habilita CORS e transforma corpos JSON em req.body antes das rotas.
 app.use(cors());
 app.use(express.json());
 
+// Inicia o servidor HTTP na porta definida acima.
 app.listen(port, () => {
     console.log(`🚀 Servidor rodando com Express na porta ${port}`);
 });
 
+// Autentica o usuário pelo e-mail e compara o hash da senha recebida com o armazenado.
 app.post('/Login', async (req, res) => {
     try {
         const { email, senha } = req.body;
@@ -33,6 +37,7 @@ app.post('/Login', async (req, res) => {
             return res.status(401).json({ mensagem: "E-mail ou senha inválidos!" });
         }
 
+        // Recupera o salt do cadastro para derivar novamente o hash da senha informada.
         const [saltDoBanco, hashDoBanco] = usuario.senha.split(':');
 
         const hashTeste = crypto.scryptSync(senha, saltDoBanco, 64).toString('hex');
@@ -41,6 +46,7 @@ app.post('/Login', async (req, res) => {
             return res.status(401).json({ mensagem: "E-mail ou senha inválidos!" });
         }
 
+        // Assina a identidade do usuário com validade de 5000 segundos para requisições posteriores.
         const token = jwt.sign({
             id: usuario._id,
             email: usuario.email
@@ -56,6 +62,7 @@ app.post('/Login', async (req, res) => {
     }
 });
 
+// Cria o usuário armazenando salt e hash, sem guardar a senha original.
 app.post('/cadastrar', async (req, res) => {
     try {
         const { email, nome, senha } = req.body;
@@ -67,6 +74,7 @@ app.post('/cadastrar', async (req, res) => {
         const db = client.db('projs');
         const colecao = db.collection('projFinanceiro');
 
+        // O salt aleatório faz senhas iguais produzirem hashes diferentes entre usuários.
         const salt = crypto.randomBytes(16).toString('hex');
         const hash = crypto.scryptSync(senha, salt, 64).toString('hex');
         const senhaSegura = `${salt}:${hash}`;
@@ -86,6 +94,7 @@ app.post('/cadastrar', async (req, res) => {
     }
 });
 
+// O middleware valida o token e fornece req.usuario.id para consultar o usuário autenticado.
 app.get('/dashboard', verificarToken, async (req, res) => {
     try {
         await client.connect();
@@ -97,6 +106,7 @@ app.get('/dashboard', verificarToken, async (req, res) => {
             return res.status(404).json({ mensagem: "Usuário não encontrado!" });
         }
 
+        // Retorna o documento encontrado. PENDÊNCIA: excluir o campo de senha da resposta.
         res.status(200).json({ usuario });
     } catch (err) {
         console.error('Erro ao consultar o dashboard:', err);
@@ -108,6 +118,7 @@ app.get('/dashboard', verificarToken, async (req, res) => {
     }
 });
 
+// Acrescenta a despesa ao array compras do usuário autenticado com o operador $push.
 app.post('/Adicionar', verificarToken, async (req, res) => {
     try {
 
@@ -149,6 +160,8 @@ app.post('/Adicionar', verificarToken, async (req, res) => {
     }
 });
 
+// Busca a compra pelo ID da URL dentro do usuário autenticado.
+// O $ posicional atualiza somente o elemento de compras correspondente ao filtro.
 app.put('/Editar/:id', verificarToken, async (req, res) => {
     try {
         const { categoria, compra, valor, data } = req.body;

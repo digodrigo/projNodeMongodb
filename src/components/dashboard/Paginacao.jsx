@@ -1,5 +1,7 @@
 import './Paginacao.scss';
 
+// Recebe a página do pai e solicita mudanças; o recorte dos dados é feito na tabela.
+// Array.from cria os botões numerados; os limites desabilitam Anterior e Próxima.
 function Paginacao({ paginaAtual, totalPaginas, setPaginaAtual }) {
     return (
         <nav className="paginacao" aria-label="Navegação de páginas">

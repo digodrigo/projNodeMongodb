@@ -3,6 +3,7 @@ import '../config/env.js';
 
 
 
+// Executado antes das rotas protegidas; somente libera o acesso após validar o JWT.
 function verificarToken(req, res, next) {
     const authHeader = req.headers.authorization;
 
@@ -13,16 +14,20 @@ function verificarToken(req, res, next) {
         });
     }
 
+    // Espera Authorization: Bearer <token> e extrai a segunda parte do cabeçalho.
     const token = authHeader.split(' ')[1];
 
     try {
+        // Confere assinatura e expiração; falhas geram exceções tratadas no catch.
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
+        // Entrega a identidade verificada à rota e next() continua o processamento.
         req.usuario = decoded;
 
         next();
 
     } catch (erro) {
+        // Distingue sessão expirada, token inválido e erro interno para o frontend tratar a resposta.
         if (erro.name === 'TokenExpiredError') {
             return res.status(401).json({
                 codigo: 'TOKEN_EXPIRADO',

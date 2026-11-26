@@ -5,16 +5,19 @@ import Dashboard from '../components/dashboard/Dashboard.jsx';
 import Add from '../components/expenses/ExpenseForm.jsx';
 
 function DashboardPage() {
+    // Controla o tema, os dados recebidos da API e a seção aberta (dashboard ou formulário).
     const [tema, setTema] = useState('light');
     const navigate = useNavigate();
     const [dados, setDados] = useState({});
     const [botaoAtivo, setBotaoAtivo] = useState("dashboard");
     const [gastos, setGastos] = useState();
 
+    // Alterna o atributo data-theme, que seleciona as variáveis de cor no SCSS.
     const mudarTema = () => {
         setTema((prevTema) => (prevTema === 'light' ? 'dark' : 'light'));
     };
 
+    // Consulta o usuário autenticado e distribui seus dados entre o cabeçalho e os componentes de gastos.
     async function buscar() {
         try {
             const token = localStorage.getItem('token');
@@ -26,6 +29,7 @@ function DashboardPage() {
                 }
             });
 
+            // Descarta a sessão recusada pela API. Este bloco ainda não redireciona para o login.
             if (validarToken.status === 401) {
                 localStorage.removeItem('token');
 
@@ -69,6 +73,7 @@ function DashboardPage() {
     //     );
     // }
     
+    // Faz a consulta inicial quando a página é montada; alternar as seções não refaz a busca.
     useEffect(() => {
         buscar();
     }, []);

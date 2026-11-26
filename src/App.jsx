@@ -5,6 +5,7 @@ import Add from "./components/expenses/ExpenseForm.jsx"
 
 import { BrowserRouter, Routes, Route} from 'react-router-dom';
 
+// Mapeia os endereços do navegador para as telas; as rotas protegidas da API validam o JWT no backend.
 const App = () => {
     return (
         <BrowserRouter>

@@ -7,14 +7,18 @@ import { calcularIndicadores } from './indicadores.js';
 import {jwtDecode} from 'jwt-decode';
 import {useNavigate} from 'react-router-dom';
 
+// Formata somente a apresentação dos valores; os cálculos continuam usando números.
 const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const percentual = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 
 function Dashboard({ arrayGastos = [] }) {
+    // Inicia no período atual. Alterar os seletores renderiza o componente e recalcula os indicadores.
     const [mesSelecionado, setMesSelecionado] = useState(() => new Date().getMonth() + 1);
     const [anoSelecionado, setAnoSelecionado] = useState(() => new Date().getFullYear());
+    // Os resultados são derivados das compras e do período, sem estados separados para cada cartão.
     const indicadores = calcularIndicadores(arrayGastos, anoSelecionado, mesSelecionado);
+    // Set remove anos repetidos; a ordenação apresenta primeiro os anos mais recentes.
     const anosDisponiveis = [...new Set([
         new Date().getFullYear(),
         ...arrayGastos.map((gasto) => Number(gasto.data.split('-')[0]))
@@ -22,11 +26,15 @@ function Dashboard({ arrayGastos = [] }) {
     const [gastoEditando, setGastoEditando] = useState(null);
     const navigate = useNavigate();
 
+    // Seleciona uma despesa para substituir a área do dashboard pelo formulário preenchido.
+    // PENDÊNCIA: esse callback ainda precisa ser passado para TabelaDashboard.
     function handleEdit(gasto) {
         console.log('Editar gasto:', gasto);
         setGastoEditando(gasto);
     }
 
+    // PENDÊNCIA da extração da tabela: setFiltro e setPaginaAtual não existem mais neste componente.
+    // A tabela precisa receber ou definir seu próprio callback de ordenação.
     function handleFiltro(coluna) {
         setFiltro((anterior) => ({
             coluna,
@@ -35,6 +43,8 @@ function Dashboard({ arrayGastos = [] }) {
         setPaginaAtual(1);
     }
 
+    // Consulta a expiração do token no navegador e agenda o retorno ao login.
+    // jwtDecode apenas lê o conteúdo; a assinatura é validada pelo backend nas requisições.
     useEffect(() => {
         const token = localStorage.getItem('token');
 
@@ -46,6 +56,7 @@ function Dashboard({ arrayGastos = [] }) {
         try {
             const decodedToken = jwtDecode(token);
 
+            // exp usa segundos; Date.now() usa milissegundos, por isso multiplicamos por 1000.
             const tempoRestante = decodedToken.exp * 1000 - Date.now();
 
             if (tempoRestante <= 0) {
@@ -59,6 +70,7 @@ function Dashboard({ arrayGastos = [] }) {
                 navigate('/');
             }, tempoRestante);
 
+            // Cancela o temporizador ao desmontar a tela para não manter um redirecionamento antigo.
             return () => clearTimeout(temporizador);
 
         } catch (erro) {

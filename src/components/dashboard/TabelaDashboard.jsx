@@ -3,6 +3,7 @@ import Paginacao from './Paginacao.jsx';
 
 function TabelaDashboard({ arrayGastos = [], mesSelecionado, ano }) {
 
+    // Guarda a coluna/direção de ordenação e a página solicitada pelo usuário.
     const [filtro, setFiltro] = useState({
         coluna: null,
         crescente: true
@@ -12,18 +13,27 @@ function TabelaDashboard({ arrayGastos = [], mesSelecionado, ano }) {
 
     const gastosPorPagina = 5;
     // A lista acompanha os dados da API, sem depender de um clique para aparecer.
-    const gastoExibido = [...arrayGastos];
-    if (filtro.coluna) {
-        gastoExibido.sort((a, b) => {
-            if (a[filtro.coluna] > b[filtro.coluna]) return filtro.crescente ? -1 : 1;
-            if (a[filtro.coluna] < b[filtro.coluna]) return filtro.crescente ? 1 : -1;
-            return 0;
-        });
-    }
+    // Copia o array antes de ordenar: sort modifica o array e não deve alterar as props recebidas.
+    const gastoExibido = [];
+        for (let i = 0; i < arrayGastos.length; i++) {
+            if (Number(arrayGastos[i].data.split('-')[0]) === ano && Number(arrayGastos[i].data.split('-')[1]) === mesSelecionado) {
+                gastoExibido.push(arrayGastos[i]);
+                console.log("teste Tabela", gastoExibido);
+            }
+        }
+        if (filtro.coluna) {
+            gastoExibido.sort((a, b) => {
+                if (a[filtro.coluna] > b[filtro.coluna]) return filtro.crescente ? -1 : 1;
+                if (a[filtro.coluna] < b[filtro.coluna]) return filtro.crescente ? 1 : -1;
+                return 0;
+            });
+        }
 
+    // Limita a página exibida ao intervalo válido, inclusive quando a lista fica vazia ou diminui.
     const totalPaginas = Math.ceil(gastoExibido.length / gastosPorPagina);
     const paginaExibida = Math.min(paginaAtual, Math.max(1, totalPaginas));
 
+    // Converte o número da página em um intervalo de índices; slice não inclui o índice final.
     const indiceInicial = (paginaExibida - 1) * gastosPorPagina;
     const indiceFinal = indiceInicial + gastosPorPagina;
 
@@ -32,19 +42,16 @@ function TabelaDashboard({ arrayGastos = [], mesSelecionado, ano }) {
         indiceFinal
     );
 
+    // Experimento de filtro por mês/ano: monta uma lista local e imprime as compras no console.
+    // PENDÊNCIA: gastoExibido1 não é usado no JSX, então este efeito ainda não filtra a tabela.
     useEffect(() => {
         console.log('arrayGastos:', arrayGastos);
         console.log('mesSelecionado:', mesSelecionado);
         console.log('ano:', ano);
-        const gastoExibido1 = [];
-        for (let i = 0; i < arrayGastos.length; i++) {
-            if (Number(arrayGastos[i].data.split('-')[0]) === ano && Number(arrayGastos[i].data.split('-')[1]) === mesSelecionado) {
-                console.log("teste Tabela", arrayGastos[i]);
-                gastoExibido1.push(arrayGastos[i]);
-            }
-        }
+
 
     }, [arrayGastos, mesSelecionado, ano]);
+    // PENDÊNCIA: o JSX chama handleFiltro e handleEdit, mas eles ainda não foram definidos ou recebidos aqui.
     return (
         <>
             <table className="table theme-table">
@@ -73,7 +80,8 @@ function TabelaDashboard({ arrayGastos = [], mesSelecionado, ano }) {
                             <td className="text-start">{gasto.categoria}</td>
                             <td className="text-start">{gasto.compra}</td>
                             <td className="text-start">R$ {gasto.valor.toFixed(2)}</td>
-                            <td className="text-start">{new Date(gasto.data).toLocaleDateString()}</td>
+                            {/* A compra contém uma data sem horário; formatamos sem converter para UTC ou fuso local. */}
+                            <td className="text-start">{gasto.data.split('-').reverse().join('/')}</td>
                             <td className="text-start">
                                 <button className="btn btn-sm btn-outline-primary me-2" onClick={() => handleEdit(gasto)}>Editar</button>
                                 <button className="btn btn-sm btn-outline-danger"><i class="bi bi-trash3-fill"></i></button>

@@ -4,12 +4,15 @@ import {Link, useNavigate} from 'react-router-dom';
 
 function Cadastrar (){
     const navigate = useNavigate();
+    // Estados dos campos enviados no cadastro; o React mantém o formulário sincronizado com esses valores.
     const [login, setLogin] = useState('');
     const [senha, setSenha] = useState('');
     const [nome, setNome] = useState('');
 
+    // Lista usada pelo autocomplete visual, compartilhando o mesmo comportamento da tela de login.
     const provedores = ['gmail.com', 'hotmail.com', 'yahoo.com', 'outlook.com', 'icloud.com'];
 
+    // Monta a sugestão de e-mail a partir do domínio parcial digitado após o @.
     const obterSugestao = () => {
         if (!login || !login.includes('@')) return "";
 
@@ -34,6 +37,7 @@ function Cadastrar (){
 
     const sugestao = obterSugestao();
 
+    // Primeiro Tab completa o domínio; com o texto já completo, o navegador troca de campo.
     const tratarKeyDown = (e) => {
         if(e.key === 'Tab' && !e.shiftKey && sugestao && sugestao !== login) {
             e.preventDefault();
@@ -41,6 +45,7 @@ function Cadastrar (){
         }
     }
 
+    // Envia nome, e-mail e senha ao backend; após sucesso, retorna à tela de login.
     async function Cadastrar(e) {
         e.preventDefault()
         try {

@@ -4,10 +4,12 @@ import {Link, useNavigate} from 'react-router-dom';
 
 function Login (){
 
+    // Estados dos campos controlados: cada digitação atualiza o valor usado no envio.
     const [login, setLogin] = useState('');
     const [senha, setSenha] = useState('');
     const navigate = useNavigate();
 
+    // Intercepta o envio do formulário e envia as credenciais como JSON para a API.
     async function Logar(e) {
         e.preventDefault()
         try {
@@ -20,6 +22,7 @@ function Login (){
             });
             const result = await tryLogin.json();           
             if(tryLogin.ok) {
+                // Guarda o token recebido para enviá-lo nas próximas requisições autenticadas.
                 localStorage.setItem('token', result.token);
                 alert(result.mensagem);
                 navigate('/dashboard');
@@ -29,8 +32,10 @@ function Login (){
         }
     }
 
+    // Domínios usados apenas para sugestões de preenchimento; não restringem os e-mails aceitos.
     const provedores = ['gmail.com', 'hotmail.com', 'yahoo.com', 'outlook.com', 'icloud.com'];
 
+    // Separa nome e domínio e procura uma opção que comece com o domínio digitado.
     const obterSugestao = () => {
         if (!login || !login.includes('@')) return "";
 
@@ -55,6 +60,8 @@ function Login (){
 
     const sugestao = obterSugestao();
 
+    // Aceita a sugestão só quando ela difere do campo; o próximo Tab avança normalmente.
+    // Shift + Tab permanece livre para voltar ao campo anterior.
     const tratarKeyDown = (e) => {
         if(e.key === 'Tab' && !e.shiftKey && sugestao && sugestao !== login) {
             e.preventDefault();

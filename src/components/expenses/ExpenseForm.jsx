@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import {useNavigate} from 'react-router-dom';
 
 function ExpenseForm({ gastoEditando }) {
+    // Campos controlados pelo estado; a compra recebida indica que o formulário está em edição.
     const [inputCategoria, setInputCategoria] = useState('');
     const [inputCompra, setInputCompra] = useState('');
     const [inputValor, setInputValor] = useState('');
@@ -10,6 +11,7 @@ function ExpenseForm({ gastoEditando }) {
     const [gastoEditandoState, setGastoEditando] = useState(gastoEditando);
     const navigate = useNavigate();
 
+    // Cancela o envio padrão do formulário e envia a nova compra com o JWT no cabeçalho.
     async function Adicionar(e) {
         e.preventDefault()
         try {
@@ -31,6 +33,7 @@ function ExpenseForm({ gastoEditando }) {
                 setInputData('');
             }
             
+            // Descarta o token recusado. PENDÊNCIA: o login registrado está em /, não em /login.
             if (result.codigo === 'TOKEN_EXPIRADO' ||
                 result.codigo === 'TOKEN_INVALIDO' ||
                 result.codigo === 'TOKEN_NAO_FORNECIDO') {
@@ -48,6 +51,7 @@ function ExpenseForm({ gastoEditando }) {
         }
     }
 
+    // Envia PUT com o ID da compra e cancela o envio padrão, que chamaria Adicionar.
     async function submitEditar(e) {
         e.preventDefault()
         try {
@@ -73,6 +77,7 @@ function ExpenseForm({ gastoEditando }) {
         }
     }
 
+    // Preenche os campos na montagem quando uma compra foi recebida para edição.
     useEffect(() => {
         if(gastoEditandoState){
             setInputCategoria(gastoEditandoState.categoria);
