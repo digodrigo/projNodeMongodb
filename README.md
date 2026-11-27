@@ -19,39 +19,47 @@ O projeto utiliza JavaScript com ES Modules. O Express interpreta os corpos JSON
 
 ## Funcionalidades implementadas
 
-- Cadastro e login de usuários, com senhas derivadas usando `crypto.scryptSync` e salt aleatório.
-- Sugestão de domínio de e-mail no login e cadastro: o primeiro Tab aceita a sugestão e o próximo avança para o campo seguinte. Shift + Tab permite voltar normalmente.
-- Autenticação JWT e middleware de verificação nas rotas protegidas da API.
-- Consulta dos dados e das despesas do usuário autenticado.
-- Adição e edição de despesas com categoria, descrição da compra, valor e data.
-- Estrutura de tabela com ordenação por colunas e paginação de cinco despesas por página, com pendências de carregamento descritas abaixo.
-- Categorias Lazer, Mercado, Transporte e Outros.
-- Gráfico doughnut com a **quantidade de despesas por categoria**, sem somar seus valores monetários.
-- Cálculo do total de despesas do mês selecionado. A seleção do mês não filtra a tabela nem o gráfico.
-- Alternância entre tema claro e escuro.
+- Cadastro e login com hash de senha e salt aleatório.
+- Autocomplete de e-mail com Tab no login e cadastro.
+- JWT nas rotas protegidas; o dashboard retorna os dados do usuário sem o campo senha.
+- Tabela filtrada por mês e ano, com paginação de cinco despesas e datas sem deslocamento de fuso.
+- Indicadores de total mensal, categoria com maior gasto em reais e comparação com o mês anterior.
+- Gráfico doughnut com quantidade de compras por categoria no período selecionado.
+- API de adição, edição e exclusão de despesas. A integração da edição na tabela ainda tem pendências.
+- Exclusão com animação de saída e atualização da tabela, do gráfico e dos indicadores após confirmação da API.
+- Temas claro e escuro, cores centralizadas e regras para telas menores.
+- Área administrativa A fazer, com detalhes, critérios de verificação, conclusão e reabertura de tarefas.
+- Status das tarefas salvo no MongoDB e compartilhado entre administradores, com autorização no backend.
+- Script de geração de 120 despesas fictícias, dez por mês de um ano informado, preservando registros existentes.
+
+Categorias de despesas: **Lazer, Mercado, Transporte e Outros**.
 
 ## Organização do projeto
 
 ```text
-src/                          Frontend React
+src/
   pages/                      Login, cadastro e página do dashboard
   components/
-    dashboard/                Tabela, gráfico e paginação
-    expenses/                 Formulário compartilhado de adição e edição
-  styles/                     Estilos compartilhados de autenticação e dashboard
-  assets/                     Imagens e recursos do frontend
+    dashboard/                Indicadores, gráfico, tabela e paginação
+    expenses/                 Formulário de despesas
+    admin/                    Interface A fazer
+  styles/                     Tema e estilos compartilhados
+  assets/                     Recursos do frontend
   App.jsx                     Rotas do frontend
   main.jsx                    Entrada do React
 server/
   src/
-    config/env.js             Carregamento das variáveis de ambiente
-    middleware/               Verificação do JWT
-    server.js                 Servidor Express e rotas da API
-  .env.example                Modelo de configuração sem credenciais
+    config/env.js             Carregamento do ambiente
+    middleware/               Verificação JWT
+    routes/tarefas.js          API administrativa de tarefas
+    server.js                 Express e rotas de usuários/despesas
+  .env.example                Modelo sem credenciais
+shared/tarefas.js              Catálogo, detalhes e estados iniciais das tarefas
 public/                       Recursos públicos do Vite
-data/examples/                Dados de exemplo, sem uso pela API
-scripts/check-dns.js           Experimento de configuração DNS
-start.bat                     Inicialização local no Windows
+data/examples/                Dados de exemplo
+scripts/popular-gastos.js      Geração e inserção de despesas fictícias
+scripts/check-dns.js           Experimento de DNS
+start.bat                     Inicialização no Windows
 ```
 
 ## Como executar localmente
@@ -79,7 +87,7 @@ JWT_SECRET=<sua-chave-secreta-aleatoria>
 
 O arquivo `.env` deve permanecer somente na sua máquina e está excluído pelo `.gitignore`. Não publique credenciais no repositório.
 
-O código utiliza o banco `projs` e a coleção `projFinanceiro`.
+O código utiliza o banco `projs`: `projFinanceiro` guarda usuários e compras; `tarefasProjeto` guarda os status administrativos.
 
 ### Backend
 
@@ -134,11 +142,14 @@ Base local: `http://localhost:3000`.
 | POST | `/cadastrar` | Não | Recebe `email`, `nome` e `senha` e cadastra o usuário |
 | GET | `/dashboard` | Sim | Retorna os dados do usuário autenticado |
 | POST | `/Adicionar` | Sim | Adiciona uma despesa ao array `compras` do usuário |
-| PUT | `/Editar/:id` | Sim | Edita a despesa identificada por seu `_id` dentro do array `compras` do usuário |
+| PUT | `/Editar/:id` | Sim | Edita uma despesa do usuário |
+| DELETE | `/deletar/:id` | Sim | Remove a despesa do usuário com `$pull` |
+| GET | `/tarefas` | Sim + admin | Lista tarefas com o status salvo |
+| PATCH | `/tarefas/:id` | Sim + admin | Recebe `{ "concluida": true }` ou `false` para concluir ou reabrir |
 
 Adição e edição recebem `categoria`, `compra`, `valor` e `data` no corpo JSON. Nas requisições protegidas, envie o cabeçalho `Authorization: Bearer <token>`.
 
-Não há rota `GET /` na API nem implementação de exclusão com `DELETE`.
+Não há rota `GET /` na API. A exclusão usa o ID da URL e o JWT, sem exigir corpo JSON.
 
 ## Dados e autenticação
 
@@ -154,20 +165,66 @@ Cada usuário pode possuir um array `compras`. Cada despesa contém:
 
 Nas rotas protegidas, a API obtém o ID do usuário a partir do JWT verificado pelo middleware `verificarToken`. A edição considera tanto o usuário autenticado quanto o identificador da despesa.
 
-O frontend armazena o JWT no `localStorage`, na chave `token`, e utiliza `jwt-decode` para consultar sua expiração no dashboard. A validação da assinatura ocorre no backend. Atualmente, os tokens emitidos expiram em **30 segundos**.
+O frontend armazena o JWT no `localStorage`, na chave `token`, e utiliza `jwt-decode` para consultar sua expiração no dashboard. A validação da assinatura ocorre no backend. Atualmente, os tokens emitidos expiram em **5.000 segundos**.
 
 O middleware responde com HTTP `401` quando o token está ausente, inválido ou expirado. O tratamento dessas respostas no frontend ainda precisa ser padronizado.
 
-## Pendências conhecidas e próximas melhorias
+## Área administrativa A fazer
 
-- [ ] Implementar exclusão de despesas: o botão existe, mas ainda não possui ação nem rota na API.
-- [ ] Conectar o campo de busca à filtragem da listagem.
-- [ ] Implementar filtros da tabela por categoria e intervalo de datas.
-- [ ] Sincronizar a listagem com os gastos recebidos: `gastoExibido` começa vazio e atualmente só recebe os dados ao ordenar uma coluna.
-- [ ] Atualizar a listagem após adicionar ou editar uma despesa, sem depender de uma nova consulta ou recarga.
-- [ ] Corrigir o indicador de gasto total: a chamada atual não passa o array para `calcularGastoTotal`, fazendo o cartão mostrar zero.
-- [ ] Implementar o cálculo e a exibição do saldo atual, cujo cartão ainda está vazio.
-- [ ] Padronizar o tratamento de HTTP `401`, inclusive na edição, e os redirecionamentos para o login: alguns usam `/login`, mas a rota existente é `/`.
-- [ ] Revisar a duração da sessão JWT conforme a experiência desejada para a aplicação.
+Para visualizar o botão ao lado de Dashboard e Adicionar gasto, a conta deve possuir o campo **admin com o booleano true** no MongoDB. O cadastro público não concede essa permissão. A API consulta o campo no banco a cada acesso às rotas de tarefas e retorna HTTP 403 para contas sem permissão.
 
-As funcionalidades listadas refletem o código atual; o projeto continua em desenvolvimento e os fluxos ainda precisam de validação completa com a API e o MongoDB Atlas.
+Clique no item para abrir O que fazer e Como verificar. Marcar como concluída salva o status; Reabrir tarefa desfaz a marcação. O status é compartilhado entre administradores e persiste após recarregar a página. Os títulos, detalhes e critérios ficam em `shared/tarefas.js`; o documento `dashboard-financeiro` em `tarefasProjeto` guarda as alterações de status.
+
+Marcar uma tarefa como concluída registra uma decisão do administrador; não executa nem verifica automaticamente a implementação. Reinicie a API ao adicionar novas rotas, ou utilize `npm run server:dev`.
+
+## Gerar despesas de demonstração
+
+O script precisa de uma conta já cadastrada e do arquivo `server/.env` configurado. Substitua a conta no comando:
+
+```sh
+# Prévia sem conectar ao banco
+node scripts/popular-gastos.js --email=conta@example.com --ano=2026
+
+# Inserção e conferência dos 12 meses
+node scripts/popular-gastos.js --email=conta@example.com --ano=2026 --aplicar
+```
+
+São geradas 120 despesas com valores, dias e categorias variados. IDs determinísticos evitam repetir esses mesmos exemplos ao executar novamente com os mesmos parâmetros. O script acrescenta dados sem apagar as despesas existentes. A inserção é uma operação real no banco configurado, incluindo datas futuras quando o ano ainda não terminou.
+
+## O que falta fazer
+
+As pendências abaixo refletem o código desta versão, independentemente das marcações manuais feitas na área administrativa.
+
+### Funcionalidade e dados
+
+- [ ] Reconectar os callbacks de ordenação e edição à tabela após a separação dos componentes.
+- [ ] Atualizar a lista e os indicadores após adicionar ou editar uma despesa, como já ocorre na exclusão.
+- [ ] Completar a edição com título adequado, cancelamento e retorno à listagem.
+- [ ] Conectar busca e filtro por categoria.
+- [ ] Reiniciar a página ao mudar o período e revisar a ordenação/numeração da coluna #.
+- [ ] Incluir ano nas dependências do efeito do gráfico.
+- [ ] Validar campos e IDs no backend; conferir a existência da compra antes de informar sucesso na edição.
+- [ ] Normalizar e-mails e garantir unicidade no banco.
+- [ ] Definir precisão e armazenamento dos valores monetários.
+
+### Usabilidade e design
+
+- [ ] Padronizar HTTP 401 e redirecionamentos para /; adicionar botão Sair.
+- [ ] Mostrar carregamento, lista vazia, erros de login/cadastro e possibilidade de tentar novamente nos fluxos de despesas.
+- [ ] Impedir envios repetidos na adição e edição e indicar salvamento.
+- [ ] Confirmar exclusão e substituir os alertas restantes por mensagens na interface.
+- [ ] Posicionar os filtros de período acima dos indicadores e adicionar atalho para o mês atual.
+- [ ] Padronizar vocabulário, formatação monetária e alinhamento da coluna de valores.
+- [ ] Dar título explícito e resumo textual ao gráfico; sincronizar legendas com o tema escuro.
+- [ ] Persistir a preferência de tema.
+- [ ] Revisar rótulos de formulário, ordenação por teclado, títulos e idioma pt-BR do HTML.
+- [ ] Validar o layout em celular e considerar cartões para as despesas.
+
+### Qualidade e publicação
+
+- [ ] Resolver os diagnósticos do ESLint e remover logs e comentários desatualizados.
+- [ ] Adicionar testes automatizados permanentes para autenticação, despesas, permissões administrativas e isolamento entre usuários.
+- [ ] Configurar a URL da API por ambiente e publicar frontend/backend com demonstração fictícia.
+- [ ] Adicionar capturas de tela e manter esta documentação atualizada.
+
+O build pode passar mesmo com erros de execução em callbacks e diagnósticos do ESLint. As verificações pontuais com banco simulado não substituem uma validação completa dos fluxos no navegador e no Atlas.

@@ -12,7 +12,7 @@ const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julh
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const percentual = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 
-function Dashboard({ arrayGastos = [] }) {
+function Dashboard({ arrayGastos = [], onExcluir }) {
     // Inicia no período atual. Alterar os seletores renderiza o componente e recalcula os indicadores.
     const [mesSelecionado, setMesSelecionado] = useState(() => new Date().getMonth() + 1);
     const [anoSelecionado, setAnoSelecionado] = useState(() => new Date().getFullYear());
@@ -147,6 +147,7 @@ function Dashboard({ arrayGastos = [] }) {
                                 <div className="table-scroll">
                                     <TabelaDashboard
                                         arrayGastos={arrayGastos}
+                                        onExcluir={onExcluir}
                                         mesSelecionado={mesSelecionado}
                                         ano={anoSelecionado}
                                     />

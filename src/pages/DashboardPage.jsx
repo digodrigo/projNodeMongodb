@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom';
 import Dashboard from '../components/dashboard/Dashboard.jsx';
 import Add from '../components/expenses/ExpenseForm.jsx';
+import AFazer from '../components/admin/AFazer.jsx';
 
 function DashboardPage() {
     // Controla o tema, os dados recebidos da API e a seção aberta (dashboard ou formulário).
@@ -11,6 +12,13 @@ function DashboardPage() {
     const [dados, setDados] = useState({});
     const [botaoAtivo, setBotaoAtivo] = useState("dashboard");
     const [gastos, setGastos] = useState();
+    // Apenas o booleano true concede a visualização desta seção administrativa.
+    const ehAdmin = dados.admin === true;
+
+    // Atualiza a fonte dos dados para refletir a exclusão na tabela, no gráfico e nos indicadores.
+    function removerGastoDaTela(id) {
+        setGastos((anteriores) => (anteriores ?? []).filter((gasto) => gasto._id !== id));
+    }
 
     // Alterna o atributo data-theme, que seleciona as variáveis de cor no SCSS.
     const mudarTema = () => {
@@ -95,6 +103,9 @@ function DashboardPage() {
                         <div className="btn-group" role="group">
                             <button type="button" className={`btn ${botaoAtivo === 'dashboard' ? 'btn-primary' : 'btn-outline-primary'}`} onClick={() => setBotaoAtivo('dashboard')}>Dashboard</button>
                             <button type="button" className={`btn ${botaoAtivo === 'adicionar' ? 'btn-primary' : 'btn-outline-primary'}`} onClick={() => setBotaoAtivo('adicionar')}>Adicionar gasto</button>
+                            {ehAdmin && (
+                                <button type="button" className={`btn ${botaoAtivo === 'afazer' ? 'btn-primary' : 'btn-outline-primary'}`} aria-pressed={botaoAtivo === 'afazer'} onClick={() => setBotaoAtivo('afazer')}>A fazer</button>
+                            )}
                         </div>
                         {botaoAtivo === 'dashboard' && (
                             <div className="input-group" style={{ maxWidth: "280px" }}>
@@ -107,8 +118,9 @@ function DashboardPage() {
                     </div>
                 </div>
 
-                {botaoAtivo === 'dashboard' && <Dashboard arrayGastos={gastos} />}
+                {botaoAtivo === 'dashboard' && <Dashboard arrayGastos={gastos} onExcluir={removerGastoDaTela} />}
                 {botaoAtivo === 'adicionar' && <Add />}
+                {ehAdmin && botaoAtivo === 'afazer' && <AFazer />}
             </div>
         </div>
     );

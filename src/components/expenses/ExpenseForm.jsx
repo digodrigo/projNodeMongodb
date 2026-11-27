@@ -56,7 +56,7 @@ function ExpenseForm({ gastoEditando }) {
         e.preventDefault()
         try {
             const token = localStorage.getItem('token');
-            const tryAdicionar = await fetch(`http://localhost:3000/Editar/${gastoEditandoState._id}`, {
+            const tryEditar = await fetch(`http://localhost:3000/Editar/${gastoEditandoState._id}`, {
                 method: "PUT",
                 headers: {
                     'Content-Type': 'application/json',
@@ -64,8 +64,8 @@ function ExpenseForm({ gastoEditando }) {
                 },
                 body: JSON.stringify({ categoria: inputCategoria, compra: inputCompra, valor: inputValor, data: inputData })
             });
-            const result = await tryAdicionar.json();
-            if (tryAdicionar.ok) {
+            const result = await tryEditar.json();
+            if (tryEditar.ok) {
                 alert(result.mensagem);
                 setInputCategoria('');
                 setInputCompra('');

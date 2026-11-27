@@ -5,6 +5,7 @@ import { MongoClient, ObjectId } from 'mongodb';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import verificarToken from './middleware/verificarToken.js';
+import criarRotasTarefas from './routes/tarefas.js';
 
 
 const app = express();
@@ -17,6 +18,7 @@ const client = new MongoClient(process.env.MONGO_URI, {serverSelectionTimeoutMS:
 // Habilita CORS e transforma corpos JSON em req.body antes das rotas.
 app.use(cors());
 app.use(express.json());
+app.use('/tarefas', verificarToken, criarRotasTarefas(client));
 
 // Inicia o servidor HTTP na porta definida acima.
 app.listen(port, () => {
@@ -101,12 +103,15 @@ app.get('/dashboard', verificarToken, async (req, res) => {
         const db = client.db('projs');
         const colecao = db.collection('projFinanceiro');
 
-        const usuario = await colecao.findOne({ _id: new ObjectId(req.usuario.id) });
+        const usuario = await colecao.findOne(
+            { _id: new ObjectId(req.usuario.id) },
+            { projection: { senha: 0 } }
+        );
         if (!usuario) {
             return res.status(404).json({ mensagem: "Usuário não encontrado!" });
         }
 
-        // Retorna o documento encontrado. PENDÊNCIA: excluir o campo de senha da resposta.
+        // Retorna os dados do usuário, incluindo admin, sem expor o hash da senha.
         res.status(200).json({ usuario });
     } catch (err) {
         console.error('Erro ao consultar o dashboard:', err);
@@ -192,6 +197,37 @@ app.put('/Editar/:id', verificarToken, async (req, res) => {
         return res.status(500).json({
             codigo: 'ERRO_INTERNO',
             mensagem: 'Erro interno ao editar gasto.'
+        });
+    }
+});
+
+app.delete('/deletar/:id', verificarToken, async (req, res) => {
+    try {
+        const gastoId = new ObjectId(req.params.id);
+
+        await client.connect();
+        const db = client.db('projs');
+        const colecao = db.collection('projFinanceiro');
+
+        const resultado = await colecao.updateOne(
+            { _id: new ObjectId(req.usuario.id) },
+            { $pull: { compras: { _id: gastoId } } }
+        );
+
+        if (resultado.modifiedCount === 0) {
+            return res.status(404).json({
+                codigo: 'GASTO_NAO_ENCONTRADO',
+                mensagem: 'Gasto não encontrado!'
+            });
+        }
+
+        res.status(200).json({ mensagem: 'Gasto deletado com sucesso' });
+
+    } catch (erro) {
+        console.error('Erro ao deletar gasto:', erro);
+        return res.status(500).json({
+            codigo: 'ERRO_INTERNO',
+            mensagem: 'Erro interno ao deletar gasto.'
         });
     }
 });

@@ -1,0 +1,54 @@
+.dashboard-app-wrapper .afazer {
+  .afazer-cabecalho {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.75rem;
+  }
+
+  h1 { font-size: 1.6rem; color: var(--text-primary); }
+  p { margin: 0; color: var(--text-muted); }
+  .afazer-nota { margin-bottom: 1.25rem; font-size: 0.9rem; }
+  .afazer-resumo { color: var(--text-muted); font-size: 0.9rem; }
+  .afazer-grupos { display: grid; gap: 1rem; }
+  .theme-card h2 { font-size: 1.05rem; margin-bottom: 1rem; }
+  ul { padding: 0; margin: 0; list-style: none; }
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+    color: var(--text-primary);
+    & + li { border-top: 1px solid var(--border-color); }
+  }
+  .afazer-status {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 0.15rem 0.4rem;
+  }
+  .afazer-tarefa { width: 100%; }
+  summary {
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 4px;
+    .afazer-status { margin: 0 0.75rem 0 0.35rem; }
+    &:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  }
+  details[open] summary { margin-bottom: 0.75rem; }
+  .afazer-detalhes {
+    padding: 1rem;
+    border-left: 3px solid var(--border-color);
+    h3 { font-size: 0.95rem; margin: 0 0 0.4rem; }
+    p { margin-bottom: 1rem; line-height: 1.6; }
+  }
+  .afazer-erro { padding: 1rem; border: 1px solid var(--border-color); margin-bottom: 1rem; }
+  .afazer-aviso { margin-bottom: 1rem; }
+  @media (max-width: 480px) {
+    li { flex-direction: column; gap: 0.4rem; }
+  }
+}
